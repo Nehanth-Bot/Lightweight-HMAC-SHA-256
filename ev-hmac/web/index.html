@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EV Wallbox Secure-OTA Telemetry & Cryptographic Verification</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <a class="skip-link" href="#main-content">Skip to dashboard</a>
+
+  <!-- APP HEADER & NAVIGATION -->
+  <header class="app-header">
+    <div class="header-container">
+      
+      <!-- Brand & Version -->
+      <div class="brand-section">
+        <div class="brand-shield">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            EV-WALLBOX SECURE-OTA
+            <span class="brand-badge">ENTERPRISE v2.5</span>
+          </div>
+          <div class="brand-sub">HMAC-SHA-256 &bull; EEA LAYER &bull; ANTI-REPLAY</div>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation Tabs -->
+      <nav class="nav-tab-list" aria-label="Dashboard sections" role="tablist">
+        <button id="tab-btn-pipeline" class="nav-tab-btn active" role="tab" aria-selected="true" aria-controls="pane-pipeline" onclick="app.switchTab('pipeline')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          Pipeline
+        </button>
+
+        <button id="tab-btn-station" class="nav-tab-btn" role="tab" aria-selected="false" aria-controls="pane-station" onclick="app.switchTab('station')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          Station
+        </button>
+
+        <button id="tab-btn-attacks" class="nav-tab-btn" role="tab" aria-selected="false" aria-controls="pane-attacks" onclick="app.switchTab('attacks')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          Threat Lab
+        </button>
+
+        <button id="tab-btn-benchmarks" class="nav-tab-btn" role="tab" aria-selected="false" aria-controls="pane-benchmarks" onclick="app.switchTab('benchmarks')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          Benchmarks
+        </button>
+
+      </nav>
+
+      <!-- Header Telemetry & Controls -->
+      <div class="header-telemetry">
+        <div id="header-status-pill" class="station-pill">
+          <div class="pulse-indicator"></div>
+          <span id="header-status-text">ONLINE</span>
+        </div>
+
+        <!-- Theme Mode Toggle -->
+        <button class="btn-icon-subtle" onclick="app.toggleTheme()" title="Toggle Theme (Dark / Light)">
+          <span id="theme-toggle-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </span>
+          <span id="theme-toggle-text">Light Mode</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button class="btn-icon-subtle" onclick="app.runReset()" title="Reset simulation state to defaults">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main id="main-content" class="main-wrapper">
+
+    <!-- KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="kpi-tile">
+        <div class="kpi-info">
+          <div class="kpi-label">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            Target Hardware ID
+          </div>
+          <div id="kpi-device-id" class="kpi-val">EV-WALLBOX-001</div>
+          <div class="kpi-desc">Provisioned &amp; Enrolled Unit</div>
+        </div>
+        <div class="kpi-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-tile">
+        <div class="kpi-info">
+          <div class="kpi-label">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Installed Firmware
+          </div>
+          <div id="kpi-fw-version" class="kpi-val" style="color: var(--accent-primary);">v1.0.0</div>
+          <div class="kpi-desc">Cryptographically Authenticated</div>
+        </div>
+        <div class="kpi-icon-wrap" style="color: var(--accent-primary);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-tile">
+        <div class="kpi-info">
+          <div class="kpi-label">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            Monotonic Sequence
+          </div>
+          <div id="kpi-seq-num" class="kpi-val">#14</div>
+          <div class="kpi-desc">Anti-Replay Invariant: S<sub>in</sub> &gt; S<sub>last</sub></div>
+        </div>
+        <div class="kpi-icon-wrap" style="color: var(--amber);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-tile">
+        <div class="kpi-info">
+          <div class="kpi-label">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Current Limit Rating
+          </div>
+          <div id="kpi-max-current" class="kpi-val" style="color: var(--emerald);">16A</div>
+          <div class="kpi-desc">Safety Interlock: Active &amp; Verified</div>
+        </div>
+        <div class="kpi-icon-wrap" style="color: var(--emerald);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: OVERVIEW & PIPELINE FLOW -->
+    <!-- ===================================================================== -->
+    <div id="pane-pipeline" class="tab-pane active" role="tabpanel" aria-labelledby="tab-btn-pipeline">
+      <div class="pipeline-panel">
+        
+        <div class="panel-header-row">
+          <div class="panel-title-group">
+            <h2>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Cryptographic OTA Authentication Pipeline
+            </h2>
+            <p>End-to-end trace from Server signing to Wallbox hardware verification.</p>
+          </div>
+          <div class="brand-badge">SECURE CONDUIT</div>
+        </div>
+
+        <!-- 5-STAGE VISUAL CONDUIT -->
+        <div class="flow-conduit">
+          
+          <!-- Node 1 -->
+          <div class="conduit-node" id="node-server">
+            <div class="node-header">
+              <div class="node-icon-bubble">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              </div>
+              <span class="node-step-tag">STAGE 01</span>
+            </div>
+            <div class="node-title">EV Company Server</div>
+            <div class="node-meta" id="pipeline-server-meta">Firmware v1.0.0 · Seq #14</div>
+          </div>
+
+          <div class="conduit-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Node 2 -->
+          <div class="conduit-node" id="node-hmac">
+            <div class="node-header">
+              <div class="node-icon-bubble">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <span class="node-step-tag">STAGE 02</span>
+            </div>
+            <div class="node-title">HMAC-SHA-256</div>
+            <div class="node-meta">256-bit Symmetric Key</div>
+          </div>
+
+          <div class="conduit-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Node 3 -->
+          <div class="conduit-node" id="node-transit">
+            <div class="node-header">
+              <div class="node-icon-bubble">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+              </div>
+              <span class="node-step-tag">STAGE 03</span>
+            </div>
+            <div class="node-title">OTA Transport</div>
+            <div class="node-meta">Signed Binary + Manifest</div>
+          </div>
+
+          <div class="conduit-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Node 4 -->
+          <div class="conduit-node" id="node-wallbox">
+            <div class="node-header">
+              <div class="node-icon-bubble">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <span class="node-step-tag">STAGE 04</span>
+            </div>
+            <div class="node-title">EV Wallbox Station</div>
+            <div class="node-meta" id="pipeline-wallbox-meta">Verify against EV-WALLBOX-001</div>
+          </div>
+
+          <div class="conduit-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Node 5: Verdict -->
+          <div class="conduit-node success-stage" id="node-verdict">
+            <div class="node-header">
+              <div class="node-icon-bubble" style="background: var(--emerald-dim); color: var(--emerald);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <span class="node-step-tag" style="color: var(--emerald);">VERDICT</span>
+            </div>
+            <div class="node-title" id="verdict-title">Approved</div>
+            <div class="node-meta" id="verdict-meta" style="color: var(--emerald);">Installed v1.0.0</div>
+          </div>
+
+        </div>
+
+        <!-- ACTION CONTROLS DECK -->
+        <div class="action-deck">
+          <label class="sr-only" for="update-version">Firmware version</label>
+          <input id="update-version" class="text-input action-input" type="text" value="2.0.0" placeholder="Version (e.g. 2.2.0)">
+          <button class="btn-primary btn-emerald" onclick="app.runUpdate()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Send Authentic Update
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- SPLIT PANE: ACTIVE PAYLOAD & AUDIT STREAM -->
+      <div class="split-workspace">
+        
+        <!-- Payload Manifest -->
+        <div class="card-container">
+          <div class="card-title-bar">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Canonical Package Manifest
+            </h3>
+            <span class="brand-badge">RFC 2104 CANONICAL JSON</span>
+          </div>
+          <pre class="code-viewport" id="inspect-package-json">Waiting for package transmission...</pre>
+        </div>
+
+        <!-- Audit Terminal -->
+        <div class="card-container">
+          <div class="card-title-bar">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Wallbox Audit &amp; Hardware Telemetry Stream
+            </h3>
+            <span class="brand-badge" style="background: var(--emerald-dim); color: var(--emerald); border-color: var(--emerald-border);">LIVE CONSOLE</span>
+          </div>
+
+          <!-- Log Filter Bar -->
+          <div class="log-filter-row">
+            <button class="log-filter-btn active" data-filter="all" onclick="app.setLogFilter('all')">All Events</button>
+            <button class="log-filter-btn" data-filter="ok" onclick="app.setLogFilter('ok')">Valid Only</button>
+            <button class="log-filter-btn" data-filter="err" onclick="app.setLogFilter('err')">Alerts</button>
+            <button class="log-filter-btn" data-filter="warn" onclick="app.setLogFilter('warn')">Warnings</button>
+          </div>
+
+          <div class="audit-terminal" id="audit-terminal-stream">
+            <!-- Dynamic log entries injected here -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: WALLBOX CHARGER TELEMETRY -->
+    <!-- ===================================================================== -->
+    <div id="pane-station" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-station">
+      <div class="split-workspace">
+        
+        <!-- Hardware State -->
+        <div class="card-container">
+          <div class="card-title-bar">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Charger Hardware Specification
+            </h3>
+            <span class="brand-badge">HARDWARE TELEMETRY</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+            <div class="kpi-tile" style="margin: 0;">
+              <div class="kpi-info">
+                <div class="kpi-label">Mains Voltage</div>
+                <div class="kpi-val" style="color: var(--accent-primary);">230.2 <span style="font-size: 14px; font-weight: 500;">V</span></div>
+                <div class="kpi-desc">50.0 Hz Single Phase</div>
+              </div>
+            </div>
+            <div class="kpi-tile" style="margin: 0;">
+              <div class="kpi-info">
+                <div class="kpi-label">Controller Temp</div>
+                <div class="kpi-val" style="color: var(--emerald);">36.4 <span style="font-size: 14px; font-weight: 500;">&deg;C</span></div>
+                <div class="kpi-desc">Thermal Invariant: Normal</div>
+              </div>
+            </div>
+          </div>
+
+          <table class="data-table">
+            <tbody>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700; width: 180px;">Hardware Addressing</td>
+                <td class="mono-num" style="color: var(--accent-primary);" id="diag-device-id">EV-WALLBOX-001</td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700;">Installed Firmware</td>
+                <td class="mono-num" style="color: var(--emerald);" id="diag-fw-version">v1.0.0</td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700;">Sequence Counter</td>
+                <td class="mono-num" id="diag-seq-num">14</td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700;">Charging Limit</td>
+                <td class="mono-num" style="color: var(--emerald);" id="diag-max-current">16A</td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700;">Secret Key Preview</td>
+                <td class="mono-num" style="color: var(--amber);" id="diag-key-preview">Loading...</td>
+              </tr>
+              <tr>
+                <td style="color: var(--text-tertiary); font-weight: 700;">Last Computed HMAC</td>
+                <td class="mono-num" style="font-size: 11px; word-break: break-all; color: var(--accent-primary);" id="diag-last-mac">None</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Security Guarantees -->
+        <div class="card-container">
+          <div class="card-title-bar">
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Security Verification Guarantees
+            </h3>
+            <span class="brand-badge">WALLBOX CHECKS</span>
+          </div>
+
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
+            The wallbox installs an update only after every verification step succeeds.
+          </p>
+
+          <ul style="font-size: 12px; color: var(--text-secondary); line-height: 2; margin-left: 20px;">
+            <li><strong>Constant-Time Tag Comparison:</strong> Eliminates timing leakage using <code>hmac.compare_digest</code>.</li>
+            <li><strong>Strict Sequence Monotonicity:</strong> Rejects packages where incoming sequence &le; last accepted sequence.</li>
+            <li><strong>Atomic Firmware Installation:</strong> State transitions occur only after all checks pass successfully.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: THREAT LAB & ATTACK SIMULATOR -->
+    <!-- ===================================================================== -->
+    <div id="pane-attacks" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-attacks">
+      <div class="panel-header-row" style="margin-bottom: 24px;">
+        <div class="panel-title-group">
+          <h2>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Threat Emulation Matrix
+          </h2>
+          <p>Active penetration testing suite simulating four attack vectors against the charging station.</p>
+        </div>
+        <div class="brand-badge" style="background: var(--rose-dim); color: var(--rose); border-color: var(--rose-border);">RED TEAM EXPLOITS</div>
+      </div>
+
+      <div class="threat-matrix-grid">
+        
+        <!-- Exploit 1 -->
+        <div class="threat-card">
+          <div class="threat-top">
+            <span class="threat-badge">CWE-353 &bull; INJECTION</span>
+            <div class="threat-name">Firmware Tampering Attack</div>
+            <div class="threat-desc">
+              Attacker modifies firmware binary during transit to override charging limits from <strong>16A to 64A</strong>, leaving the genuine HMAC untouched.
+            </div>
+          </div>
+          <div>
+            <button class="btn-primary btn-rose" style="width: 100%;" onclick="app.runAttack('tamper')">
+              Execute Tamper Exploit
+            </button>
+            <div class="threat-verdict-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              DEFENSE: HMAC Mismatch Detected
+            </div>
+          </div>
+        </div>
+
+        <!-- Exploit 2 -->
+        <div class="threat-card">
+          <div class="threat-top">
+            <span class="threat-badge" style="background: var(--amber-dim); color: var(--amber); border-color: var(--amber-border);">CWE-294 &bull; REPLAY</span>
+            <div class="threat-name">Replay / Downgrade Attack</div>
+            <div class="threat-desc">
+              Attacker captures the last accepted update and broadcasts it again. While the HMAC is valid, the sequence number is stale.
+            </div>
+          </div>
+          <div>
+            <button class="btn-primary btn-amber" style="width: 100%;" onclick="app.runAttack('replay')">
+              Execute Replay Exploit
+            </button>
+            <div class="threat-verdict-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              DEFENSE: Sequence Counter &le; Last
+            </div>
+          </div>
+        </div>
+
+        <!-- Exploit 3 -->
+        <div class="threat-card">
+          <div class="threat-top">
+            <span class="threat-badge">CWE-347 &bull; FORGERY</span>
+            <div class="threat-name">Unauthorized Key Forgery</div>
+            <div class="threat-desc">
+              Attacker creates malware and generates an HMAC using an unauthorized 256-bit symmetric key.
+            </div>
+          </div>
+          <div>
+            <button class="btn-primary btn-ghost" style="width: 100%;" onclick="app.runAttack('wrong_key')">
+              Execute Forged Key Exploit
+            </button>
+            <div class="threat-verdict-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              DEFENSE: Key Mismatch in Constant Time
+            </div>
+          </div>
+        </div>
+
+        <!-- Exploit 4 -->
+        <div class="threat-card">
+          <div class="threat-top">
+            <span class="threat-badge">CWE-284 &bull; MISDIRECTION</span>
+            <div class="threat-name">Device Addressing Mismatch</div>
+            <div class="threat-desc">
+              A valid package signed for EV-WALLBOX-999 is redirected to this station. Addressing isolation rejects it.
+            </div>
+          </div>
+          <div>
+            <button class="btn-primary btn-ghost" style="width: 100%;" onclick="app.runAttack('wrong_device')">
+              Execute Address Exploit
+            </button>
+            <div class="threat-verdict-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              DEFENSE: Hardware Addressing Mismatch
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card-container threat-output-panel">
+        <div class="card-title-bar">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Live Attack Output
+          </h3>
+          <span class="brand-badge">WALLBOX AUDIT TERMINAL</span>
+        </div>
+        <p class="threat-output-help">
+          Results from the selected attack appear here immediately. No tab switching is required.
+        </p>
+        <div class="audit-terminal threat-audit-terminal" id="threat-terminal-stream">
+          <!-- Dynamic attack log entries injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: BENCHMARK SUITE -->
+    <!-- ===================================================================== -->
+    <div id="pane-benchmarks" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-benchmarks">
+      <div class="card-container" style="margin-bottom: 24px;">
+        
+        <div class="card-title-bar">
+          <div>
+            <h3>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              Empirical Performance Benchmark Suite
+            </h3>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
+              Empirical latency and throughput benchmarking across 1,000 iterations using <code>time.perf_counter()</code>.
+            </p>
+          </div>
+          <button class="btn-primary btn-cyan" onclick="app.handleBenchmarks()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run Empirical Benchmarks
+          </button>
+        </div>
+
+        <div id="bench-loading-state" style="display: none; padding: 24px; text-align: center; color: var(--accent-primary); font-family: var(--font-mono);">
+          Executing empirical timing iterations across cryptographic implementations...
+        </div>
+
+        <div id="bench-results-deck">
+          
+          <!-- Test 1 & 2: Methods & Latency -->
+          <div class="split-workspace" style="margin-bottom: 24px;">
+            <div>
+              <h4 style="font-size: 13px; font-weight: 700; color: var(--accent-primary); margin-bottom: 8px;">
+                HMAC Methods Comparison (1,000 runs, 1 KB image)
+              </h4>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Implementation</th>
+                    <th>Latency</th>
+                    <th>Scale</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-bench-methods">
+                  <tr>
+                    <td><strong>Standard HMAC-SHA-256</strong> (Native C)</td>
+                    <td class="mono-num">6.24 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 35%;"></div></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Educational HMAC</strong> (Pure Python RFC 2104)</td>
+                    <td class="mono-num">17.63 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 100%;"></div></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Precomputed State HMAC</strong></td>
+                    <td class="mono-num">2.98 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 17%;"></div></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>EEA Precomputation Layer</strong></td>
+                    <td class="mono-num">6.61 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 38%;"></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card-container eea-summary-card">
+              <div class="card-title-bar">
+                <h3>EEA Experimental Precomputation</h3>
+                <span class="brand-badge">PROJECT NOVELTY</span>
+              </div>
+              <p class="eea-summary-text">
+                The Extended Euclidean Algorithm computes a modular inverse used
+                to derive a cached experimental HMAC parameter. The benchmark
+                measures its total cost against standard and precomputed HMAC.
+                It is an optimization experiment, not a replacement for SHA-256.
+              </p>
+              <code class="eea-formula">a × x + m × y = gcd(a, m); inverse exists when gcd(a, m) = 1</code>
+            </div>
+
+            <div>
+              <h4 style="font-size: 13px; font-weight: 700; color: var(--accent-primary); margin-bottom: 8px;">
+                Tag Generation vs. Verification Latency
+              </h4>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Operation</th>
+                    <th>Latency</th>
+                    <th>Scale</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-bench-genver">
+                  <tr>
+                    <td><strong>HMAC Generation</strong></td>
+                    <td class="mono-num">4.56 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 90%;"></div></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>HMAC Verification</strong> (compare_digest)</td>
+                    <td class="mono-num">4.99 µs</td>
+                    <td><div class="latency-meter"><div class="meter-fill" style="width: 100%;"></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Test 3 & 4: Payload Sizes & Fleet -->
+          <div class="split-workspace">
+            <div>
+              <h4 style="font-size: 13px; font-weight: 700; color: var(--accent-primary); margin-bottom: 8px;">
+                Payload Size Scaling (1 KB to 5 MB)
+              </h4>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Image Size</th>
+                    <th>Standard</th>
+                    <th>EEA Layer</th>
+                    <th>Throughput</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-bench-sizes">
+                  <tr>
+                    <td class="mono-num font-bold">1 KB</td>
+                    <td class="mono-num">0.006 ms</td>
+                    <td class="mono-num">0.010 ms</td>
+                    <td class="mono-num font-bold text-emerald">170 MB/s</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">10 KB</td>
+                    <td class="mono-num">0.014 ms</td>
+                    <td class="mono-num">0.017 ms</td>
+                    <td class="mono-num font-bold text-emerald">683 MB/s</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">100 KB</td>
+                    <td class="mono-num">0.120 ms</td>
+                    <td class="mono-num">0.120 ms</td>
+                    <td class="mono-num font-bold text-emerald">814 MB/s</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">1 MB</td>
+                    <td class="mono-num">1.147 ms</td>
+                    <td class="mono-num">1.161 ms</td>
+                    <td class="mono-num font-bold text-emerald">872 MB/s</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">5 MB</td>
+                    <td class="mono-num">5.626 ms</td>
+                    <td class="mono-num">5.761 ms</td>
+                    <td class="mono-num font-bold text-emerald">889 MB/s</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <h4 style="font-size: 13px; font-weight: 700; color: var(--accent-primary); margin-bottom: 8px;">
+                Fleet Update Broadcast Scaling (10 to 1,000 Stations)
+              </h4>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fleet Size</th>
+                    <th>Signing</th>
+                    <th>Verify</th>
+                    <th>Total Time</th>
+                    <th>Success</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-bench-fleet">
+                  <tr>
+                    <td class="mono-num font-bold">10 units</td>
+                    <td class="mono-num">2.00 ms</td>
+                    <td class="mono-num">2.61 ms</td>
+                    <td class="mono-num font-bold">4.61 ms</td>
+                    <td class="mono-num font-bold text-emerald">100% OK</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">100 units</td>
+                    <td class="mono-num">18.61 ms</td>
+                    <td class="mono-num">20.10 ms</td>
+                    <td class="mono-num font-bold">38.71 ms</td>
+                    <td class="mono-num font-bold text-emerald">100% OK</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">500 units</td>
+                    <td class="mono-num">92.52 ms</td>
+                    <td class="mono-num">108.79 ms</td>
+                    <td class="mono-num font-bold">201.31 ms</td>
+                    <td class="mono-num font-bold text-emerald">100% OK</td>
+                  </tr>
+                  <tr>
+                    <td class="mono-num font-bold">1,000 units</td>
+                    <td class="mono-num">203.55 ms</td>
+                    <td class="mono-num">202.31 ms</td>
+                    <td class="mono-num font-bold">405.86 ms</td>
+                    <td class="mono-num font-bold text-emerald">100% OK</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: CRYPTO & MATH LAB -->
+    <!-- ===================================================================== -->
+  </main>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="app-toast" class="toast-notice">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="toast-msg">System Notification</span>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

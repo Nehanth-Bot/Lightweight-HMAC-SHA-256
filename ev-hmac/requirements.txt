@@ -1,0 +1,7 @@
+# EV Wallbox Security System
+# Core requirements (Python 3.10+)
+# The cryptographic primitives, protocols, wallbox simulation, attacks, and benchmarks
+# use the Python Standard Library (hashlib, hmac, secrets, time, json, os, unittest).
+
+# Optional UI & Dashboard:
+streamlit>=1.30.0

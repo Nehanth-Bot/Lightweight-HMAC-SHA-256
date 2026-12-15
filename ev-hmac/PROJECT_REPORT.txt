@@ -1,0 +1,134 @@
+EV WALLBOX OTA FIRMWARE AUTHENTICATION AND SECURITY SYSTEM
+
+FINAL PROJECT REPORT
+
+Name: Aayush Sharma
+Enrollment Number: S24CSEU1712
+Batch: 58
+
+
+1. ABSTRACT
+
+This project authenticates OTA firmware updates for EV wallboxes, which control charging current and safety functions. Unauthorized firmware can cause equipment damage or unsafe operation.
+
+The system uses HMAC-SHA-256, a 256-bit shared secret, canonical JSON, monotonic sequences, device IDs, payload SHA-256 checksums, and constant-time comparison. Installation occurs only after device, sequence, HMAC, and payload verification.
+
+It includes Python, TypeScript, attacks, benchmarks, and tests. All 25 tests pass. It is educational, not a production charging system.
+
+
+2. INTRODUCTION AND PROBLEM DOMAIN
+
+OTA updates avoid physical access but allow interception or modification. The system must establish that firmware is authentic, unchanged, recent, and intended for the receiver.
+
+SHA-256 or CRC detects corruption but not sender identity. Transport encryption does not prove firmware origin. RSA or ECDSA provide public-key verification, but HMAC-SHA-256 is suitable because the server and wallbox share a secret.
+
+The project uses Python standard-library functions and simulated payloads. Real deployment requires secure elements, secure boot, persistent counters, authenticated transport, and independent safety systems.
+
+
+3. OBJECTIVES
+
+The objectives were SHA-256 and secure key generation, standard and educational HMAC-SHA-256, GCD and modular inverses, OTA server and wallbox state handling, replay and device protection, attacks, benchmarks, a dashboard, and automated tests.
+
+
+4. METHODOLOGY
+
+Development covered SHA-256, secure keys, HMAC implementations, EEA, modular inverses, firmware packages, wallbox verification, attacks, benchmarks, dashboard development, and testing.
+
+HMAC-SHA-256 was selected because firmware authentication requires an authorized shared secret. EEA was studied separately as an experimental precomputation method, not as a HMAC replacement.
+
+The server and wallbox use the same canonical fields and serializer. Dashboard actions call live functions, attacks modify real package structures, and benchmarks use tested functions.
+
+
+5. CRYPTOGRAPHIC DESIGN
+
+SHA-256 produces a 32-byte digest but does not authenticate the sender. HMAC-SHA-256 is:
+
+HMAC(K, m) = H((K' XOR opad) || H((K' XOR ipad) || m))
+
+The key is normalized to 64 bytes. A key longer than 64 bytes is hashed; a shorter key is zero-padded. ipad is 0x36 and opad is 0x5C.
+
+The project implements standard HMAC, educational HMAC with explicit padding, and precomputed HMAC with cached SHA-256 states. The educational implementation matches standard HMAC and RFC 4231 vectors. Verification uses hmac.compare_digest to reduce timing differences.
+
+
+6. EXTENDED EUCLIDEAN ALGORITHM
+
+The Extended Euclidean Algorithm returns coefficients satisfying:
+
+a * x + b * y = gcd(a, b)
+
+If gcd(a, m) is 1, x is the modular inverse of a modulo m. The project implements GCD, EEA, modular inverses, and error handling for non-coprime values.
+
+The experimental EEA layer derives:
+
+SHA-256(BaseKey || inverse_bytes)
+
+and caches the result. This layer is not used in the normal OTA path. EEA introduces modular arithmetic and key derivation, so it does not automatically accelerate HMAC-SHA-256.
+
+
+7. SYSTEM ARCHITECTURE
+
+The system contains a company server, OTA package, wallbox, attack engine, benchmarks, dashboard, and tests.
+
+The server creates firmware metadata and payload bytes, assigns a monotonic sequence, serializes signed fields, and calculates HMAC-SHA-256. The package includes metadata, payload_hex, device_id, sequence, timestamp, and HMAC.
+
+The wallbox verifies target device ID, monotonic sequence, recalculated HMAC, hexadecimal payload, and payload SHA-256. It updates firmware only after every check succeeds. Rejected packages do not change firmware or sequence.
+
+
+8. IMPLEMENTATION MODULES
+
+crypto/sha256_module.py handles digests and keys, crypto/hmac_module.py handles HMAC, and crypto/eea_module.py handles GCD and inverses.
+
+wallbox/firmware.py defines metadata, protocol.py creates and signs packages, and charger.py performs verification and installation.
+
+attacks/ contains threat simulations. benchmarks/ measures HMAC and scaling. tests/ contains unit and integration tests. ev_hmac/ provides a separate educational API, and app.py coordinates the dashboard.
+
+
+9. ATTACK SIMULATIONS
+
+Tampering changes payload bytes while retaining the original HMAC, replay resends an accepted package, wrong-key attack signs with an unauthorized key, and wrong-device attack sends a package to a mismatched wallbox. The wallbox rejects each case.
+
+Tests also reject empty, shortened, appended, and modified tags.
+
+
+10. USER INTERFACE
+
+Run python3 app.py and open http://127.0.0.1:8501. The dashboard provides OTA pipeline visualization, telemetry, attack controls, benchmarks, package inspection, and audit logs.
+
+TypeScript source is stored in frontend/src, with types, API calls, state management, navigation, and components. The initial state is EV-WALLBOX-001, firmware v1.0.0, sequence 14, 16A, and ONLINE. Reset restores this state and creates a new key.
+
+
+11. TEST AND BENCHMARK RESULTS
+
+Running python3 -m unittest discover -s tests -q produced 25 passing tests in 0.011 seconds. Tests cover SHA-256, HMAC vectors, key boundaries, EEA, valid updates, and all attacks.
+
+For 1,000 operations on a 1 KB payload, standard HMAC averaged 6.24 microseconds, educational HMAC 17.63 microseconds, precomputed HMAC 2.98 microseconds, and the EEA layer 6.61 microseconds. Generation averaged 4.56 microseconds and verification 4.99 microseconds.
+
+Fleet testing with 10 KB packages achieved 100 percent success for 10, 100, 500, and 1,000 wallboxes. Results depend on system hardware and do not certify microcontroller performance.
+
+
+12. DEMONSTRATION PROCEDURE
+
+Start the dashboard, display the initial state, send an update, explain verification, reset the wallbox, demonstrate attacks, and run benchmarks.
+
+Supporting commands are python3 demo.py, python3 -m unittest discover -s tests -q, python3 benchmarks/benchmark.py, and python3 app.py --cli.
+
+
+13. LIMITATIONS AND FUTURE IMPROVEMENTS
+
+Keys and counters are in Python memory. The project lacks hardware key storage, secure boot, rollback partitions, power-loss recovery, and real electrical safety controls. Firmware payloads are representative text.
+
+Future work includes per-device keys, secure elements, key rotation, persistent counters, secure boot, A/B partitions, asymmetric signatures, authenticated transport, rollback recovery, and microcontroller benchmarks.
+
+
+14. INDIVIDUAL CONTRIBUTION
+
+The project was completed by Aayush Sharma, Enrollment Number S24CSEU1712, Batch 58. He completed the analysis, cryptography, EEA, OTA protocol, wallbox state machine, attacks, benchmarks, tests, backend, interface, documentation, and demonstration.
+
+
+15. CONCLUSION
+
+The project demonstrates an authenticated OTA firmware pipeline combining HMAC-SHA-256, payload verification, canonical serialization, target-device checking, replay protection, constant-time comparison, and controlled installation.
+
+Precomputed HMAC improves repeated message processing in Python, while EEA introduces arithmetic and does not automatically accelerate SHA-256. All 25 tests pass.
+
+Production use requires secure keys, persistent counters, secure boot, authenticated communication, rollback recovery, and hardware safety controls.

@@ -1,0 +1,18 @@
+# Exclude presentation files
+*.pptx
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Node / frontend artifacts
+node_modules/
+
+# OS & environment files
+.DS_Store
+Thumbs.db
+.env
